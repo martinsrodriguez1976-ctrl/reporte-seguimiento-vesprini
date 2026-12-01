@@ -27,6 +27,9 @@ nav.tabs button.active{background:var(--accent-2);color:#0d1210;border-color:var
 .toggle button.active{background:var(--accent-2);color:#0d1210;border-color:var(--accent-2);}
 select,input[type=search]{font-family:'IBM Plex Mono',monospace;font-size:11.5px;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:5px;}
 input[type=search]{min-width:280px;}
+.periodbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:6px;position:sticky;top:0;z-index:5;}
+.periodbar .lbl{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:.04em;}
+.periodbar .lbl b{color:var(--text);font-weight:600;}
 .section-head{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 12px;flex-wrap:wrap;gap:10px;}
 .section-head h2{font-family:'Libre Franklin',sans-serif;font-size:19px;font-weight:700;margin:0;}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px;}
@@ -79,19 +82,23 @@ tr:hover td{background:#1a2420;}
     <button data-tab="clientes">Clientes</button>
     <button data-tab="detalle">Detalle</button>
   </nav>
+  <div class="periodbar">
+    <div class="toggle">
+      <span class="lbl">PERÍODO</span>
+      <button class="active" data-per="semana">Semana</button>
+      <button data-per="mes">Mes</button>
+      <button data-per="90">90 días</button>
+      <select id="sel-semana"></select>
+      <select id="sel-mes" style="display:none"></select>
+    </div>
+    <div class="lbl" id="per-crit">—</div>
+  </div>
   <div id="loading">Cargando datos…</div>
 
   <!-- ============ RESUMEN ============ -->
   <section class="panel active" id="panel-resumen">
     <div class="section-head">
       <h2 id="res-title">Resumen</h2>
-      <div class="toggle">
-        <button class="active" data-per="semana">Semana</button>
-        <button data-per="mes">Mes</button>
-        <button data-per="90">90 días</button>
-        <select id="sel-semana"></select>
-        <select id="sel-mes" style="display:none"></select>
-      </div>
     </div>
     <div class="kpis" id="res-kpis"></div>
     <div class="grid2">
@@ -100,14 +107,14 @@ tr:hover td{background:#1a2420;}
     </div>
     <div class="grid2">
       <div class="card"><h3>Estado actual de los envíos despachados en el período</h3><div class="chartbox"><canvas id="chEstado"></canvas></div></div>
-      <div class="card"><h3>Evolución semanal — envíos entregados, % en SLA y lead time mediano</h3><div class="chartbox"><canvas id="chTrend"></canvas></div></div>
+      <div class="card"><h3>Evolución semanal — 12 semanas hasta el fin del período (entregas, % en SLA, LT mediano)</h3><div class="chartbox"><canvas id="chTrend"></canvas></div></div>
     </div>
     <div class="cap">Volumen (envíos, bultos, kg): por fecha de ingreso a Vesprini. Cumplimiento (lead time, % SLA): por fecha de entrega. Semana = lunes a domingo.</div>
   </section>
 
   <!-- ============ LEAD TIME ============ -->
   <section class="panel" id="panel-leadtime">
-    <div class="section-head"><h2>Lead time por CD destino — entregas de los últimos 90 días</h2></div>
+    <div class="section-head"><h2 id="lt-title">Lead time por CD destino</h2></div>
     <div class="card"><h3>Mediana por tramo (días): ingreso → hoja de ruta → descarga en CD → entrega · línea = SLA</h3><div class="chartbox tall"><canvas id="chTramos"></canvas></div></div>
     <div class="grid2">
       <div class="card"><h3>Distribución del lead time total (envíos)</h3><div class="chartbox"><canvas id="chHist"></canvas></div></div>
@@ -129,7 +136,7 @@ tr:hover td{background:#1a2420;}
 
   <!-- ============ CLIENTES ============ -->
   <section class="panel" id="panel-clientes">
-    <div class="section-head"><h2>Clientes destinatarios — top 15 por bultos (90 días)</h2></div>
+    <div class="section-head"><h2 id="cli-title">Clientes destinatarios — top 15 por bultos</h2></div>
     <div class="card"><h3>Bultos y % entregas en SLA</h3><div class="chartbox tall"><canvas id="chCli"></canvas></div></div>
     <div class="card"><h3>Tabla de clientes</h3><table id="tbl-cli"></table></div>
   </section>
@@ -137,7 +144,7 @@ tr:hover td{background:#1a2420;}
   <!-- ============ DETALLE ============ -->
   <section class="panel" id="panel-detalle">
     <div class="section-head">
-      <h2>Detalle de envíos</h2>
+      <h2 id="det-title">Detalle de envíos</h2>
       <div class="toggle"><input type="search" id="q" placeholder="Buscar comprobante, remito, destinatario, CD…"><select id="f-det-est"></select></div>
     </div>
     <div class="card"><h3 id="det-count">—</h3><table id="tbl-det"></table><div class="cap">Clic en una fila para ver la traza completa del envío.</div></div>
@@ -215,7 +222,8 @@ function chart(id, cfg){
 const axis = (extra) => Object.assign({ticks:{color:C.muted,font:{family:'IBM Plex Mono',size:10.5}},grid:{color:'#1f2823'}}, extra||{});
 
 /* ===== Períodos ===== */
-let PER = 'semana';
+let PER = 'semana', TAB = 'resumen';
+const CRIT = {resumen:'Volumen por fecha de ingreso · cumplimiento por fecha de entrega', leadtime:'Envíos <b>entregados</b> en el período (fecha de entrega)', pendientes:'Pendientes <b>ingresados</b> en el período (estado actual)', clientes:'Envíos <b>ingresados</b> en el período', detalle:'Envíos <b>ingresados</b> en el período'};
 function weeksList(){
   const s=new Set(); ENV.forEach(r=>{ [r.ing,r.entReal].forEach(x=>{ if(x) s.add(dayStr(monday(toD(x)))); }); });
   const curMon = dayStr(monday(CORTE));
@@ -265,7 +273,7 @@ function renderResumen(){
   chart('chEstado',{type:'bar',data:{labels:ests.map(title),datasets:[{label:'Envíos',data:ests.map(e=>desp.filter(r=>r.est===e).length),backgroundColor:ests.map(e=>estCol[e]||C.violet)}]},
     options:{plugins:{legend:{display:false}},scales:{x:axis(),y:axis({beginAtZero:true})}}});
   // tendencia semanal (12 semanas cerradas, por fecha de entrega)
-  const ws=weeksList().slice(0,12).reverse();
+  const ws=weeksList().filter(w=>w<R.b).slice(0,12).reverse();
   const tw=ws.map(w=>{const b=new Date(toD(w)); b.setDate(b.getDate()+7); const RR={a:w,b:dayStr(b)}; const a=ENV.filter(r=>inR(r.entReal,RR));
     return {w, n:a.length, sla:a.length?a.filter(r=>r.enSla).length/a.length*100:null, lt:median(a.map(r=>r.ltTot))};});
   chart('chTrend',{data:{labels:tw.map(x=>fmtD(x.w).slice(0,5)),datasets:[
@@ -276,8 +284,7 @@ function renderResumen(){
 }
 
 /* ===== LEAD TIME ===== */
-function cdStats(){
-  const R={a:dayStr(new Date(CORTE.getTime()-90*864e5)),b:dayStr(new Date(CORTE.getTime()+864e5))};
+function cdStats(R){
   const ent=ENV.filter(r=>inR(r.entReal,R));
   const cds=[...new Set(ENV.map(r=>r.cd))];
   return cds.map(c=>{const a=ent.filter(r=>r.cd===c); return {cd:c,n:a.length,b:sum(a,r=>r.b),k:sum(a,r=>r.k),sla:slaOf(c),
@@ -285,21 +292,22 @@ function cdStats(){
     pSla:a.length?a.filter(r=>r.enSla).length/a.length:null,rend:median(a.map(r=>r.ltRend)),reprog:a.filter(r=>r.reprog).length};}).filter(x=>x.n>0).sort((a,b)=>b.b-a.b);
 }
 function renderLead(){
-  const S=cdStats();
+  const R=range(); document.getElementById('lt-title').textContent='Lead time por CD destino — '+R.lbl;
+  const S=cdStats(R);
   chart('chTramos',{data:{labels:S.map(x=>title(x.cd)),datasets:[
     {type:'bar',label:'Ingreso → hoja de ruta',data:S.map(x=>+(x.pre||0).toFixed(1)),backgroundColor:'#2c4a37',stack:'s'},
     {type:'bar',label:'Troncal (HR → descarga CD)',data:S.map(x=>+(x.tron||0).toFixed(1)),backgroundColor:C.accent2,stack:'s'},
     {type:'bar',label:'CD → entrega (última milla)',data:S.map(x=>+(x.um||0).toFixed(1)),backgroundColor:C.sage,stack:'s'},
     {type:'line',label:'SLA (días)',data:S.map(x=>x.sla),borderColor:C.red,backgroundColor:C.red,showLine:false,pointStyle:'line',pointRadius:14,pointBorderWidth:3}]},
     options:{scales:{x:axis({stacked:true}),y:axis({stacked:true,beginAtZero:true,title:{display:true,text:'días',color:C.muted}})}}});
-  const ent=ENV.filter(r=>r.ltCal!=null && !r.fueraVentana);
+  const ent=ENV.filter(r=>r.ltCal!=null && inR(r.entReal,R));
   const bins=[...Array(21).keys()]; const lbl=bins.map(b=>b<20?String(b):'20+');
   const cnt=bins.map(b=>ent.filter(r=>b<20?r.ltCal===b:r.ltCal>=20).length);
   chart('chHist',{type:'bar',data:{labels:lbl,datasets:[{label:'Envíos',data:cnt,backgroundColor:C.accent2}]},options:{plugins:{legend:{display:false}},scales:{x:axis({title:{display:true,text:'días corridos',color:C.muted}}),y:axis({beginAtZero:true})}}});
-  const rd=ENV.filter(r=>r.ltRend!=null && !r.fueraVentana).map(r=>Math.round(r.ltRend));
+  const rd=ENV.filter(r=>r.ltRend!=null && inR(r.entReal,R)).map(r=>Math.round(r.ltRend));
   const rb=[...Array(16).keys()];
   chart('chRend',{type:'bar',data:{labels:rb.map(b=>b<15?String(b):'15+'),datasets:[{label:'Envíos',data:rb.map(b=>rd.filter(x=>b<15?x===b:x>=15).length),backgroundColor:C.amber}]},options:{plugins:{legend:{display:false}},scales:{x:axis(),y:axis({beginAtZero:true})}}});
-  const tot={n:sum(S,x=>x.n),b:sum(S,x=>x.b)}; const all=ENV.filter(r=>r.ltTot!=null&&!r.fueraVentana);
+  const tot={n:sum(S,x=>x.n),b:sum(S,x=>x.b)}; const all=ENV.filter(r=>r.ltTot!=null&&inR(r.entReal,R));
   document.getElementById('tbl-cd').innerHTML='<tr><th>CD destino</th><th class="num">Entregas</th><th class="num">Bultos</th><th class="num">SLA</th><th class="num">Mediana</th><th class="num">p90</th><th class="num">Pre-HR</th><th class="num">Troncal</th><th class="num">Últ. milla</th><th class="num">% en SLA</th><th class="num">Rendición</th><th class="num">Reprog.</th></tr>'+
     S.map(x=>`<tr><td>${esc(title(x.cd))}</td><td class="num">${x.n}</td><td class="num">${nf0.format(x.b)}</td><td class="num">${x.sla}</td><td class="num">${dd(x.med)}</td><td class="num">${dd(x.p90)}</td><td class="num">${dd(x.pre)}</td><td class="num">${dd(x.tron)}</td><td class="num">${dd(x.um)}</td><td class="num"><span class="pill ${x.pSla>=0.9?'':x.pSla>=0.75?'warn':'bad'}">${pct(x.pSla)}</span></td><td class="num">${dd(x.rend)}</td><td class="num">${x.reprog}</td></tr>`).join('')+
     `<tr><td><b>Total</b></td><td class="num"><b>${tot.n}</b></td><td class="num"><b>${nf0.format(tot.b)}</b></td><td></td><td class="num"><b>${dd(median(all.map(r=>r.ltTot)))}</b></td><td class="num"><b>${dd(pctl(all.map(r=>r.ltTot),0.9))}</b></td><td colspan="3"></td><td class="num"><b>${pct(all.length?all.filter(r=>r.enSla).length/all.length:null)}</b></td><td colspan="2"></td></tr>`;
@@ -308,7 +316,8 @@ function renderLead(){
 /* ===== PENDIENTES ===== */
 function renderPend(){
   const fcd=document.getElementById('f-pend-cd').value, fe=document.getElementById('f-pend-est').value;
-  const all=ENV.filter(r=>!r.entregado && !r.fueraVentana).sort((a,b)=>b.antig-a.antig);
+  const R=range(); document.getElementById('pend-title').textContent='Envíos pendientes de entrega — ingresados '+R.lbl;
+  const all=ENV.filter(r=>!r.entregado && !r.fueraVentana && inR(r.ing,R)).sort((a,b)=>b.antig-a.antig);
   const P=all.filter(r=>(!fcd||r.cd===fcd)&&(!fe||r.est===fe));
   document.getElementById('pend-kpis').innerHTML=[['Pendientes',P.length,''],['Bultos',nf0.format(sum(P,r=>r.b)),''],['En plazo',P.filter(r=>r.sem==='g').length,'green'],['Hasta SLA+5',P.filter(r=>r.sem==='y').length,'amber'],['Fuera SLA+5',P.filter(r=>r.sem==='r').length,'red'],['Antigüedad máx.',P.length?P[0].antig+' d':'—','']]
     .map(x=>`<div class="kpi"><div class="lbl">${x[0]}</div><div class="val ${x[2]}">${x[1]}</div></div>`).join('');
@@ -322,7 +331,7 @@ function renderPend(){
 
 /* ===== CLIENTES ===== */
 function renderCli(){
-  const R={a:dayStr(new Date(CORTE.getTime()-90*864e5)),b:dayStr(new Date(CORTE.getTime()+864e5))};
+  const R=range(); document.getElementById('cli-title').textContent='Clientes destinatarios — top 15 por bultos — '+R.lbl;
   const A=ENV.filter(r=>inR(r.ing,R));
   const by={}; A.forEach(r=>{(by[r.ds]=by[r.ds]||[]).push(r);});
   const L=Object.entries(by).map(([k,a])=>{const e=a.filter(r=>r.enSla!=null); return {ds:k,cds:[...new Set(a.map(r=>title(r.cd)))].join(', '),n:a.length,b:sum(a,r=>r.b),k:sum(a,r=>r.k),
@@ -339,7 +348,8 @@ function renderCli(){
 /* ===== DETALLE ===== */
 function renderDet(){
   const q=document.getElementById('q').value.trim().toUpperCase(), fe=document.getElementById('f-det-est').value;
-  const A=ENV.filter(r=>(!fe||r.est===fe)&&(!q||[r.c,r.rm,r.ds,r.cd,r.lo,r.s,r.cb].join(' ').toUpperCase().includes(q)));
+  const R=range(); document.getElementById('det-title').textContent='Detalle de envíos — ingresados '+R.lbl;
+  const A=ENV.filter(r=>inR(r.ing,R)&&(!fe||r.est===fe)&&(!q||[r.c,r.rm,r.ds,r.cd,r.lo,r.s,r.cb].join(' ').toUpperCase().includes(q)));
   document.getElementById('det-count').textContent=A.length+' envíos'+(A.length>400?' (se muestran 400; usá el buscador)':'');
   document.getElementById('tbl-det').innerHTML='<tr><th>Ingreso</th><th>Comprobante</th><th>Remitos</th><th>Destinatario</th><th>Localidad</th><th>CD</th><th>Estado</th><th class="num">Bultos</th><th class="num">Kg</th><th>Entrega</th><th class="num">LT</th><th>SLA</th></tr>'+
     A.slice(0,400).map((r,i)=>`<tr class="drill" data-i="${ENV.indexOf(r)}"><td>${fmtD(r.ing)}</td><td>${esc(r.c)}</td><td>${esc(r.rm)}</td><td>${esc(title(r.ds))}</td><td>${esc(title(r.lo))}</td><td>${esc(title(r.cd))}</td><td>${esc(title(r.est))}</td><td class="num">${nf0.format(r.b)}</td><td class="num">${nf0.format(r.k)}</td><td>${r.entReal?fmtD(r.entReal)+(r.entFuente==='observacion'?'*':''):'—'}</td><td class="num">${r.ltCal==null?(r.antig!=null?'<span class="cap">'+r.antig+' d abierto</span>':'—'):r.ltCal}</td><td>${r.enSla==null?'<span class="pill gray">—</span>':r.enSla?'<span class="pill">OK</span>':'<span class="pill bad">Fuera</span>'}</td></tr>`).join('');
@@ -352,7 +362,7 @@ function renderDet(){
 
 /* ===== Navegación ===== */
 const RENDER={resumen:renderResumen,leadtime:renderLead,pendientes:renderPend,clientes:renderCli,detalle:renderDet};
-function showTab(t){ if(!RENDER[t]) t='resumen';
+function showTab(t){ if(!RENDER[t]) t='resumen'; TAB=t; document.getElementById('per-crit').innerHTML=CRIT[t];
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+t));
   if(D) RENDER[t](); }
@@ -361,8 +371,8 @@ window.addEventListener('hashchange',()=>showTab(location.hash.slice(1)));
 document.querySelectorAll('[data-per]').forEach(b=>b.onclick=()=>{ PER=b.dataset.per;
   document.querySelectorAll('[data-per]').forEach(x=>x.classList.toggle('active',x===b));
   document.getElementById('sel-semana').style.display=PER==='semana'?'':'none';
-  document.getElementById('sel-mes').style.display=PER==='mes'?'':'none'; renderResumen(); });
-['sel-semana','sel-mes'].forEach(id=>document.getElementById(id).onchange=renderResumen);
+  document.getElementById('sel-mes').style.display=PER==='mes'?'':'none'; if(D) RENDER[TAB](); });
+['sel-semana','sel-mes'].forEach(id=>document.getElementById(id).onchange=()=>{ if(D) RENDER[TAB](); });
 ['f-pend-cd','f-pend-est'].forEach(id=>document.getElementById(id).onchange=renderPend);
 document.getElementById('q').oninput=renderDet; document.getElementById('f-det-est').onchange=renderDet;
 
