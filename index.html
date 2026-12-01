@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>Seguimiento de Entregas Vesprini</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Libre+Franklin:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1210;--panel:#161d19;--panel-2:#1b2420;--border:#28322c;--text:#eef2ef;--muted:#8fa199;--accent:#7fae86;--accent-2:#4f7d5c;--sage:#a9c2a7;--amber:#d1a53d;--red:#c65b5b;--green-line:#6fae8a;}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 24px 60px;}
+.top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--border);padding-bottom:16px;margin-bottom:22px;flex-wrap:wrap;gap:12px;}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;color:var(--accent);text-transform:uppercase;margin-bottom:6px;}
+h1{font-family:'Libre Franklin',sans-serif;font-weight:800;font-size:26px;margin:0;letter-spacing:-.01em;}
+.meta{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);text-align:right;line-height:1.6;}
+nav.tabs{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;}
+nav.tabs button{font-family:'IBM Plex Mono',monospace;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;background:var(--panel);border:1px solid var(--border);color:var(--muted);padding:10px 18px;border-radius:6px;cursor:pointer;transition:.15s;}
+nav.tabs button:hover{color:var(--text);border-color:var(--accent-2);}
+nav.tabs button.active{background:var(--accent-2);color:#0d1210;border-color:var(--accent-2);font-weight:600;}
+.panel{display:none;}
+.panel.active{display:block;}
+.toggle{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.toggle button{font-family:'IBM Plex Mono',monospace;font-size:11.5px;background:var(--panel);border:1px solid var(--border);color:var(--muted);padding:7px 14px;border-radius:5px;cursor:pointer;}
+.toggle button.active{background:var(--accent-2);color:#0d1210;border-color:var(--accent-2);}
+select,input[type=search]{font-family:'IBM Plex Mono',monospace;font-size:11.5px;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:5px;}
+input[type=search]{min-width:280px;}
+.section-head{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 12px;flex-wrap:wrap;gap:10px;}
+.section-head h2{font-family:'Libre Franklin',sans-serif;font-size:19px;font-weight:700;margin:0;}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px;}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px 16px;}
+.kpi .lbl{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.kpi .val{font-family:'IBM Plex Mono',monospace;font-size:24px;font-weight:600;}
+.kpi .sub{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted);margin-top:6px;}
+.val.amber{color:var(--amber);} .val.green{color:var(--accent);} .val.red{color:var(--red);}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+@media(max-width:860px){.grid2{grid-template-columns:1fr;}}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px;overflow-x:auto;}
+.grid2 .card{margin-bottom:0;}
+.card h3{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:500;}
+.chartbox{position:relative;height:300px;}
+.chartbox.tall{height:380px;}
+table{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:12px;}
+th{text-align:left;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap;}
+th.num,td.num{text-align:right;}
+td{padding:8px 10px;border-bottom:1px solid #202a25;vertical-align:top;}
+tr:hover td{background:#1a2420;}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;background:#1d3324;color:#8fd6a4;border:1px solid #2c4a37;white-space:nowrap;}
+.pill.warn{background:#3a2f16;color:#e0b45a;border-color:#54431f;}
+.pill.bad{background:#3a1a1a;color:#e08a8a;border-color:#5a2a2a;}
+.pill.gray{background:#1f2622;color:var(--muted);border-color:var(--border);}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;}
+.dot.g{background:var(--accent);} .dot.y{background:var(--amber);} .dot.r{background:var(--red);}
+.cap{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted);margin-top:8px;}
+.alerts{border-color:#5a2a2a;background:#1d1616;}
+.alerts h3{color:#e08a8a;}
+.drill{cursor:pointer;}
+.drill-row td{background:#0f1613;padding:10px 16px;}
+.foot{margin-top:36px;padding-top:14px;border-top:1px solid var(--border);font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+#loading{font-family:'IBM Plex Mono',monospace;color:var(--muted);padding:40px 0;}
+</style>
+</head>
+<body translate="no" class="notranslate">
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="eyebrow">Refinería del Centro · Danica · Transporte Vesprini</div>
+      <h1>Seguimiento de Entregas Vesprini</h1>
+    </div>
+    <div class="meta" id="meta">—</div>
+  </div>
+
+  <nav class="tabs">
+    <button class="active" data-tab="resumen">Resumen</button>
+    <button data-tab="leadtime">Lead time</button>
+    <button data-tab="pendientes">Pendientes</button>
+    <button data-tab="clientes">Clientes</button>
+    <button data-tab="detalle">Detalle</button>
+  </nav>
+  <div id="loading">Cargando datos…</div>
+
+  <!-- ============ RESUMEN ============ -->
+  <section class="panel active" id="panel-resumen">
+    <div class="section-head">
+      <h2 id="res-title">Resumen</h2>
+      <div class="toggle">
+        <button class="active" data-per="semana">Semana</button>
+        <button data-per="mes">Mes</button>
+        <button data-per="90">90 días</button>
+        <select id="sel-semana"></select>
+        <select id="sel-mes" style="display:none"></select>
+      </div>
+    </div>
+    <div class="kpis" id="res-kpis"></div>
+    <div class="grid2">
+      <div class="card"><h3>Bultos despachados por CD destino</h3><div class="chartbox"><canvas id="chBultosCD"></canvas></div></div>
+      <div class="card"><h3>% entregas en plazo (SLA) por CD destino</h3><div class="chartbox"><canvas id="chSlaCD"></canvas></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>Estado actual de los envíos despachados en el período</h3><div class="chartbox"><canvas id="chEstado"></canvas></div></div>
+      <div class="card"><h3>Evolución semanal — envíos entregados, % en SLA y lead time mediano</h3><div class="chartbox"><canvas id="chTrend"></canvas></div></div>
+    </div>
+    <div class="cap">Volumen (envíos, bultos, kg): por fecha de ingreso a Vesprini. Cumplimiento (lead time, % SLA): por fecha de entrega. Semana = lunes a domingo.</div>
+  </section>
+
+  <!-- ============ LEAD TIME ============ -->
+  <section class="panel" id="panel-leadtime">
+    <div class="section-head"><h2>Lead time por CD destino — entregas de los últimos 90 días</h2></div>
+    <div class="card"><h3>Mediana por tramo (días): ingreso → hoja de ruta → descarga en CD → entrega · línea = SLA</h3><div class="chartbox tall"><canvas id="chTramos"></canvas></div></div>
+    <div class="grid2">
+      <div class="card"><h3>Distribución del lead time total (envíos)</h3><div class="chartbox"><canvas id="chHist"></canvas></div></div>
+      <div class="card"><h3>Días de entrega a rendición del remito conformado</h3><div class="chartbox"><canvas id="chRend"></canvas></div></div>
+    </div>
+    <div class="card"><h3>Tabla por CD destino</h3><table id="tbl-cd"></table></div>
+  </section>
+
+  <!-- ============ PENDIENTES ============ -->
+  <section class="panel" id="panel-pendientes">
+    <div class="section-head">
+      <h2 id="pend-title">Envíos pendientes de entrega</h2>
+      <div class="toggle"><select id="f-pend-cd"></select><select id="f-pend-est"></select></div>
+    </div>
+    <div class="kpis" id="pend-kpis"></div>
+    <div class="card alerts" id="alert-box"><h3>Alertas — pendientes con más de 15 días desde el ingreso</h3><table id="tbl-alert"></table></div>
+    <div class="card"><h3>Detalle de pendientes — semáforo vs. SLA del CD (verde ≤ SLA · amarillo hasta SLA+5 · rojo &gt; SLA+5)</h3><table id="tbl-pend"></table></div>
+  </section>
+
+  <!-- ============ CLIENTES ============ -->
+  <section class="panel" id="panel-clientes">
+    <div class="section-head"><h2>Clientes destinatarios — top 15 por bultos (90 días)</h2></div>
+    <div class="card"><h3>Bultos y % entregas en SLA</h3><div class="chartbox tall"><canvas id="chCli"></canvas></div></div>
+    <div class="card"><h3>Tabla de clientes</h3><table id="tbl-cli"></table></div>
+  </section>
+
+  <!-- ============ DETALLE ============ -->
+  <section class="panel" id="panel-detalle">
+    <div class="section-head">
+      <h2>Detalle de envíos</h2>
+      <div class="toggle"><input type="search" id="q" placeholder="Buscar comprobante, remito, destinatario, CD…"><select id="f-det-est"></select></div>
+    </div>
+    <div class="card"><h3 id="det-count">—</h3><table id="tbl-det"></table><div class="cap">Clic en una fila para ver la traza completa del envío.</div></div>
+  </section>
+
+  <div class="foot">
+    <span id="foot-l">Fuente: Deonics Extranet — Transporte Vesprini SA</span>
+    <span id="foot-r">—</span>
+  </div>
+</div>
+
+<script>
+/* ===== PARÁMETROS EDITABLES ===== */
+// SLA en días corridos desde el ingreso a Vesprini hasta la entrega. PROVISORIO hasta cargar el plazo contractual.
+const SLA_DIAS = {
+  "BAHIA BLANCA":4, "VIEDMA":4,
+  "ALLEN":5, "BARILOCHE":5, "TRELEW":5, "PUERTO MADRYN":5, "ESQUEL":5, "BUENOS AIRES":5,
+  "COMODORO RIVADAVIA":6, "CALETA OLIVIA":6,
+  "RIO GALLEGOS":8, "EL CALAFATE":8, "RIO TURBIO":8,
+  "RIO GRANDE":9, "USHUAIA":9
+};
+const SLA_DEFAULT = 7;
+const SLA_PROVISORIO = true;
+const ALERTA_DIAS = 15;
+</script>
+<script>
+/* ===== LÓGICA (no editar en las actualizaciones semanales) ===== */
+let D = null, ENV = [], CORTE = null, CH = {};
+const C = {accent:'#7fae86',accent2:'#4f7d5c',sage:'#a9c2a7',amber:'#d1a53d',red:'#c65b5b',muted:'#8fa199',border:'#28322c',text:'#eef2ef',blue:'#6f9fb8',violet:'#9c88b8'};
+const nf0 = new Intl.NumberFormat('es-AR',{maximumFractionDigits:0});
+const nf1 = new Intl.NumberFormat('es-AR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const pct = x => x==null||isNaN(x) ? '—' : nf1.format(x*100)+'%';
+const dd = x => x==null||isNaN(x) ? '—' : nf1.format(x);
+const toD = s => s ? new Date(s.length<=10 ? s+'T00:00' : s) : null;
+const dayStr = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmtD = s => { if(!s) return '—'; const [y,m,d]=s.slice(0,10).split('-'); return d+'/'+m+'/'+y; };
+const fmtDT = s => s ? fmtD(s)+' '+s.slice(11,16) : '—';
+const days = (a,b) => (a&&b) ? (toD(b)-toD(a))/864e5 : null;
+const calDays = (a,b) => (a&&b) ? Math.round((toD(b.slice(0,10))-toD(a.slice(0,10)))/864e5) : null;
+const median = a => { a=a.filter(x=>x!=null&&!isNaN(x)).sort((x,y)=>x-y); if(!a.length) return null; const m=Math.floor(a.length/2); return a.length%2?a[m]:(a[m-1]+a[m])/2; };
+const pctl = (a,p) => { a=a.filter(x=>x!=null&&!isNaN(x)).sort((x,y)=>x-y); if(!a.length) return null; return a[Math.min(a.length-1,Math.ceil(p*a.length)-1)]; };
+const sum = (a,f) => a.reduce((s,x)=>s+(f(x)||0),0);
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const title = s => (s||'').toLowerCase().replace(/(^|[\s\-\/\(\.])([a-záéíóúñ])/g,(m,a,b)=>a+b.toUpperCase());
+const slaOf = cd => SLA_DIAS[cd] ?? SLA_DEFAULT;
+function monday(d){ const x=new Date(d); x.setHours(0,0,0,0); const w=(x.getDay()+6)%7; x.setDate(x.getDate()-w); return x; }
+
+function enrich(r){
+  r.sla = slaOf(r.cd);
+  r.entregado = r.e===7 || !!r.ent;
+  r.ltTot = days(r.ing, r.entReal);
+  r.ltCal = calDays(r.ing, r.entReal);
+  r.ltPre = days(r.ing, r.hr);
+  r.ltTron = days(r.hr, r.desc);
+  r.ltUM = days(r.desc, r.entReal);
+  r.ltRend = days(r.ent, r.rend);
+  r.enSla = r.ltCal==null ? null : r.ltCal <= r.sla;
+  r.antig = r.entregado ? null : calDays(r.ing, dayStr(CORTE));
+  r.sem = r.entregado ? null : (r.antig<=r.sla?'g':(r.antig<=r.sla+5?'y':'r'));
+  return r;
+}
+
+function loadChart(){ return new Promise((res)=>{ if(window.Chart) return res(true);
+  const srcs=['https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js','https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];
+  setTimeout(()=>res(!!window.Chart),10000);
+  let i=0; const next=()=>{ if(i>=srcs.length) return res(false); const s=document.createElement('script'); s.src=srcs[i++]; s.onload=()=>res(true); s.onerror=next; document.head.appendChild(s); }; next(); }); }
+
+function chart(id, cfg){
+  if(!window.Chart) return; if(CH[id]) CH[id].destroy();
+  const el=document.getElementById(id); if(!el || !el.offsetParent) { CH[id]=null; return; }
+  cfg.options = Object.assign({responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{labels:{color:C.muted,font:{family:'IBM Plex Mono',size:11}}},tooltip:{titleFont:{family:'IBM Plex Mono'},bodyFont:{family:'IBM Plex Mono'}}}}, cfg.options||{});
+  CH[id]=new Chart(el,cfg);
+}
+const axis = (extra) => Object.assign({ticks:{color:C.muted,font:{family:'IBM Plex Mono',size:10.5}},grid:{color:'#1f2823'}}, extra||{});
+
+/* ===== Períodos ===== */
+let PER = 'semana';
+function weeksList(){
+  const s=new Set(); ENV.forEach(r=>{ [r.ing,r.entReal].forEach(x=>{ if(x) s.add(dayStr(monday(toD(x)))); }); });
+  const curMon = dayStr(monday(CORTE));
+  return [...s].filter(w=>w<curMon).sort().reverse();
+}
+function monthsList(){ const s=new Set(); ENV.forEach(r=>{ if(r.ing) s.add(r.ing.slice(0,7)); if(r.entReal) s.add(r.entReal.slice(0,7)); }); return [...s].sort().reverse(); }
+function range(){
+  if(PER==='semana'){ const w=document.getElementById('sel-semana').value; const a=toD(w); const b=new Date(a); b.setDate(b.getDate()+7);
+    const e=new Date(b); e.setDate(e.getDate()-1); return {a:dayStr(a), b:dayStr(b), lbl:'semana '+fmtD(dayStr(a)).slice(0,5)+' al '+fmtD(dayStr(e)).slice(0,5)}; }
+  if(PER==='mes'){ const m=document.getElementById('sel-mes').value; const [y,mm]=m.split('-').map(Number); const b=new Date(y,mm,1);
+    const nm=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][mm-1];
+    return {a:m+'-01', b:dayStr(b), lbl:nm+' '+y+(m===dayStr(CORTE).slice(0,7)?' (en curso)':'')}; }
+  const a=new Date(CORTE); a.setDate(a.getDate()-90); const b=new Date(CORTE); b.setDate(b.getDate()+1);
+  return {a:dayStr(a), b:dayStr(b), lbl:'últimos 90 días'};
+}
+const inR = (s,R) => s && s.slice(0,10)>=R.a && s.slice(0,10)<R.b;
+
+/* ===== RESUMEN ===== */
+function renderResumen(){
+  const R=range();
+  document.getElementById('res-title').textContent='Resumen — '+R.lbl;
+  const desp=ENV.filter(r=>inR(r.ing,R)), entr=ENV.filter(r=>inR(r.entReal,R));
+  const pendTot=ENV.filter(r=>!r.entregado && !r.fueraVentana);
+  const slaP = entr.length ? entr.filter(r=>r.enSla).length/entr.length : null;
+  const k=[
+    ['Envíos despachados',nf0.format(desp.length),'','cartas de porte'],
+    ['Bultos',nf0.format(sum(desp,r=>r.b)),'',''],
+    ['Kg',nf0.format(sum(desp,r=>r.k)),'',''],
+    ['Entregas en período',nf0.format(entr.length),'',''],
+    ['% en SLA',pct(slaP), slaP==null?'':(slaP>=0.9?'green':slaP>=0.75?'amber':'red'),'SLA '+(SLA_PROVISORIO?'provisorio':'contractual')],
+    ['Lead time mediano',dd(median(entr.map(r=>r.ltTot))),'','días ingreso → entrega'],
+    ['Lead time p90',dd(pctl(entr.map(r=>r.ltTot),0.9)),'','días'],
+    ['Pendientes hoy',nf0.format(pendTot.length), pendTot.some(r=>r.sem==='r')?'red':'', nf0.format(pendTot.filter(r=>r.sem==='r').length)+' en rojo']
+  ];
+  document.getElementById('res-kpis').innerHTML=k.map(x=>`<div class="kpi"><div class="lbl">${x[0]}</div><div class="val ${x[2]}">${x[1]}</div>${x[3]?`<div class="sub">${x[3]}</div>`:''}</div>`).join('');
+
+  const cds=[...new Set(ENV.map(r=>r.cd))];
+  const bcd=cds.map(c=>[c,sum(desp.filter(r=>r.cd===c),r=>r.b)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  chart('chBultosCD',{type:'bar',data:{labels:bcd.map(x=>title(x[0])),datasets:[{label:'Bultos',data:bcd.map(x=>x[1]),backgroundColor:C.accent2}]},
+    options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:axis(),y:axis()}}});
+  const scd=cds.map(c=>{const a=entr.filter(r=>r.cd===c); return [c,a.length?a.filter(r=>r.enSla).length/a.length:null,a.length];}).filter(x=>x[2]>0).sort((a,b)=>a[1]-b[1]);
+  chart('chSlaCD',{type:'bar',data:{labels:scd.map(x=>title(x[0])+' ('+x[2]+')'),datasets:[{label:'% en SLA',data:scd.map(x=>+(x[1]*100).toFixed(1)),backgroundColor:scd.map(x=>x[1]>=0.9?C.accent:x[1]>=0.75?C.amber:C.red)}]},
+    options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:axis({min:0,max:100}),y:axis()}}});
+  const estOrder=['EN TRANSITO HOJA DE RUTA','EN PISO PARA REPARTO','EN TRANSITO DE REPARTO','ENTREGADO CONFORME','FALTANTE'];
+  const ests=[...new Set(estOrder.concat(desp.map(r=>r.est)))].filter(e=>desp.some(r=>r.est===e));
+  const estCol={'ENTREGADO CONFORME':C.accent,'EN PISO PARA REPARTO':C.amber,'EN TRANSITO HOJA DE RUTA':C.blue,'EN TRANSITO DE REPARTO':C.sage,'FALTANTE':C.red};
+  chart('chEstado',{type:'bar',data:{labels:ests.map(title),datasets:[{label:'Envíos',data:ests.map(e=>desp.filter(r=>r.est===e).length),backgroundColor:ests.map(e=>estCol[e]||C.violet)}]},
+    options:{plugins:{legend:{display:false}},scales:{x:axis(),y:axis({beginAtZero:true})}}});
+  // tendencia semanal (12 semanas cerradas, por fecha de entrega)
+  const ws=weeksList().slice(0,12).reverse();
+  const tw=ws.map(w=>{const b=new Date(toD(w)); b.setDate(b.getDate()+7); const RR={a:w,b:dayStr(b)}; const a=ENV.filter(r=>inR(r.entReal,RR));
+    return {w, n:a.length, sla:a.length?a.filter(r=>r.enSla).length/a.length*100:null, lt:median(a.map(r=>r.ltTot))};});
+  chart('chTrend',{data:{labels:tw.map(x=>fmtD(x.w).slice(0,5)),datasets:[
+    {type:'bar',label:'Entregas',data:tw.map(x=>x.n),backgroundColor:'#2c4a37',yAxisID:'y'},
+    {type:'line',label:'% en SLA',data:tw.map(x=>x.sla==null?null:+x.sla.toFixed(1)),borderColor:C.accent,backgroundColor:C.accent,yAxisID:'y1',tension:.25},
+    {type:'line',label:'LT mediano (d)',data:tw.map(x=>x.lt==null?null:+x.lt.toFixed(1)),borderColor:C.amber,backgroundColor:C.amber,yAxisID:'y2',tension:.25,borderDash:[4,3]}]},
+    options:{scales:{x:axis(),y:axis({beginAtZero:true,position:'left'}),y1:axis({min:0,max:100,position:'right',grid:{display:false}}),y2:axis({display:false,beginAtZero:true})}}});
+}
+
+/* ===== LEAD TIME ===== */
+function cdStats(){
+  const R={a:dayStr(new Date(CORTE.getTime()-90*864e5)),b:dayStr(new Date(CORTE.getTime()+864e5))};
+  const ent=ENV.filter(r=>inR(r.entReal,R));
+  const cds=[...new Set(ENV.map(r=>r.cd))];
+  return cds.map(c=>{const a=ent.filter(r=>r.cd===c); return {cd:c,n:a.length,b:sum(a,r=>r.b),k:sum(a,r=>r.k),sla:slaOf(c),
+    med:median(a.map(r=>r.ltTot)),p90:pctl(a.map(r=>r.ltTot),0.9),pre:median(a.map(r=>r.ltPre)),tron:median(a.map(r=>r.ltTron)),um:median(a.map(r=>r.ltUM)),
+    pSla:a.length?a.filter(r=>r.enSla).length/a.length:null,rend:median(a.map(r=>r.ltRend)),reprog:a.filter(r=>r.reprog).length};}).filter(x=>x.n>0).sort((a,b)=>b.b-a.b);
+}
+function renderLead(){
+  const S=cdStats();
+  chart('chTramos',{data:{labels:S.map(x=>title(x.cd)),datasets:[
+    {type:'bar',label:'Ingreso → hoja de ruta',data:S.map(x=>+(x.pre||0).toFixed(1)),backgroundColor:'#2c4a37',stack:'s'},
+    {type:'bar',label:'Troncal (HR → descarga CD)',data:S.map(x=>+(x.tron||0).toFixed(1)),backgroundColor:C.accent2,stack:'s'},
+    {type:'bar',label:'CD → entrega (última milla)',data:S.map(x=>+(x.um||0).toFixed(1)),backgroundColor:C.sage,stack:'s'},
+    {type:'line',label:'SLA (días)',data:S.map(x=>x.sla),borderColor:C.red,backgroundColor:C.red,showLine:false,pointStyle:'line',pointRadius:14,pointBorderWidth:3}]},
+    options:{scales:{x:axis({stacked:true}),y:axis({stacked:true,beginAtZero:true,title:{display:true,text:'días',color:C.muted}})}}});
+  const ent=ENV.filter(r=>r.ltCal!=null && !r.fueraVentana);
+  const bins=[...Array(21).keys()]; const lbl=bins.map(b=>b<20?String(b):'20+');
+  const cnt=bins.map(b=>ent.filter(r=>b<20?r.ltCal===b:r.ltCal>=20).length);
+  chart('chHist',{type:'bar',data:{labels:lbl,datasets:[{label:'Envíos',data:cnt,backgroundColor:C.accent2}]},options:{plugins:{legend:{display:false}},scales:{x:axis({title:{display:true,text:'días corridos',color:C.muted}}),y:axis({beginAtZero:true})}}});
+  const rd=ENV.filter(r=>r.ltRend!=null && !r.fueraVentana).map(r=>Math.round(r.ltRend));
+  const rb=[...Array(16).keys()];
+  chart('chRend',{type:'bar',data:{labels:rb.map(b=>b<15?String(b):'15+'),datasets:[{label:'Envíos',data:rb.map(b=>rd.filter(x=>b<15?x===b:x>=15).length),backgroundColor:C.amber}]},options:{plugins:{legend:{display:false}},scales:{x:axis(),y:axis({beginAtZero:true})}}});
+  const tot={n:sum(S,x=>x.n),b:sum(S,x=>x.b)}; const all=ENV.filter(r=>r.ltTot!=null&&!r.fueraVentana);
+  document.getElementById('tbl-cd').innerHTML='<tr><th>CD destino</th><th class="num">Entregas</th><th class="num">Bultos</th><th class="num">SLA</th><th class="num">Mediana</th><th class="num">p90</th><th class="num">Pre-HR</th><th class="num">Troncal</th><th class="num">Últ. milla</th><th class="num">% en SLA</th><th class="num">Rendición</th><th class="num">Reprog.</th></tr>'+
+    S.map(x=>`<tr><td>${esc(title(x.cd))}</td><td class="num">${x.n}</td><td class="num">${nf0.format(x.b)}</td><td class="num">${x.sla}</td><td class="num">${dd(x.med)}</td><td class="num">${dd(x.p90)}</td><td class="num">${dd(x.pre)}</td><td class="num">${dd(x.tron)}</td><td class="num">${dd(x.um)}</td><td class="num"><span class="pill ${x.pSla>=0.9?'':x.pSla>=0.75?'warn':'bad'}">${pct(x.pSla)}</span></td><td class="num">${dd(x.rend)}</td><td class="num">${x.reprog}</td></tr>`).join('')+
+    `<tr><td><b>Total</b></td><td class="num"><b>${tot.n}</b></td><td class="num"><b>${nf0.format(tot.b)}</b></td><td></td><td class="num"><b>${dd(median(all.map(r=>r.ltTot)))}</b></td><td class="num"><b>${dd(pctl(all.map(r=>r.ltTot),0.9))}</b></td><td colspan="3"></td><td class="num"><b>${pct(all.length?all.filter(r=>r.enSla).length/all.length:null)}</b></td><td colspan="2"></td></tr>`;
+}
+
+/* ===== PENDIENTES ===== */
+function renderPend(){
+  const fcd=document.getElementById('f-pend-cd').value, fe=document.getElementById('f-pend-est').value;
+  const all=ENV.filter(r=>!r.entregado && !r.fueraVentana).sort((a,b)=>b.antig-a.antig);
+  const P=all.filter(r=>(!fcd||r.cd===fcd)&&(!fe||r.est===fe));
+  document.getElementById('pend-kpis').innerHTML=[['Pendientes',P.length,''],['Bultos',nf0.format(sum(P,r=>r.b)),''],['En plazo',P.filter(r=>r.sem==='g').length,'green'],['Hasta SLA+5',P.filter(r=>r.sem==='y').length,'amber'],['Fuera SLA+5',P.filter(r=>r.sem==='r').length,'red'],['Antigüedad máx.',P.length?P[0].antig+' d':'—','']]
+    .map(x=>`<div class="kpi"><div class="lbl">${x[0]}</div><div class="val ${x[2]}">${x[1]}</div></div>`).join('');
+  const hdr='<tr><th></th><th>Ingreso</th><th>Comprobante</th><th>Destinatario</th><th>CD</th><th>Estado</th><th class="num">Bultos</th><th class="num">Días</th><th class="num">SLA</th><th>Último evento</th></tr>';
+  const row=r=>`<tr><td><span class="dot ${r.sem}"></span></td><td>${fmtD(r.ing)}</td><td>${esc(r.c)}</td><td>${esc(title(r.ds))}</td><td>${esc(title(r.cd))}</td><td>${esc(title(r.est))}</td><td class="num">${nf0.format(r.b)}</td><td class="num">${r.antig}</td><td class="num">${r.sla}</td><td>${fmtDT(r.ult.t)} · ${esc(title(r.ult.mov))}${r.ult.obs?' · <span class="cap">'+esc(r.ult.obs)+'</span>':''}</td></tr>`;
+  const al=all.filter(r=>r.antig>ALERTA_DIAS);
+  document.getElementById('alert-box').style.display=al.length?'':'none';
+  document.getElementById('tbl-alert').innerHTML=hdr+al.map(row).join('');
+  document.getElementById('tbl-pend').innerHTML=hdr+(P.length?P.map(row).join(''):'<tr><td colspan="10">Sin pendientes.</td></tr>');
+}
+
+/* ===== CLIENTES ===== */
+function renderCli(){
+  const R={a:dayStr(new Date(CORTE.getTime()-90*864e5)),b:dayStr(new Date(CORTE.getTime()+864e5))};
+  const A=ENV.filter(r=>inR(r.ing,R));
+  const by={}; A.forEach(r=>{(by[r.ds]=by[r.ds]||[]).push(r);});
+  const L=Object.entries(by).map(([k,a])=>{const e=a.filter(r=>r.enSla!=null); return {ds:k,cds:[...new Set(a.map(r=>title(r.cd)))].join(', '),n:a.length,b:sum(a,r=>r.b),k:sum(a,r=>r.k),
+    med:median(e.map(r=>r.ltTot)),pSla:e.length?e.filter(r=>r.enSla).length/e.length:null,reprog:a.filter(r=>r.reprog).length,svd:a.filter(r=>r.svd).length,pend:a.filter(r=>!r.entregado).length};})
+    .sort((a,b)=>b.b-a.b).slice(0,15);
+  chart('chCli',{data:{labels:L.map(x=>title(x.ds).slice(0,34)),datasets:[
+    {type:'bar',label:'Bultos',data:L.map(x=>x.b),backgroundColor:C.accent2,yAxisID:'y'},
+    {type:'line',label:'% en SLA',data:L.map(x=>x.pSla==null?null:+(x.pSla*100).toFixed(1)),borderColor:C.amber,backgroundColor:C.amber,showLine:false,pointRadius:5,yAxisID:'y1'}]},
+    options:{scales:{x:axis({ticks:{color:C.muted,font:{family:'IBM Plex Mono',size:9.5},maxRotation:60,minRotation:45}}),y:axis({beginAtZero:true}),y1:axis({min:0,max:100,position:'right',grid:{display:false}})}}});
+  document.getElementById('tbl-cli').innerHTML='<tr><th>Destinatario</th><th>CD</th><th class="num">Envíos</th><th class="num">Bultos</th><th class="num">Kg</th><th class="num">LT mediano</th><th class="num">% en SLA</th><th class="num">Reprog.</th><th class="num">S/V/D</th><th class="num">Pend.</th></tr>'+
+    L.map(x=>`<tr><td>${esc(title(x.ds))}</td><td>${esc(x.cds)}</td><td class="num">${x.n}</td><td class="num">${nf0.format(x.b)}</td><td class="num">${nf0.format(x.k)}</td><td class="num">${dd(x.med)}</td><td class="num"><span class="pill ${x.pSla==null?'gray':x.pSla>=0.9?'':x.pSla>=0.75?'warn':'bad'}">${pct(x.pSla)}</span></td><td class="num">${x.reprog}</td><td class="num">${x.svd}</td><td class="num">${x.pend}</td></tr>`).join('');
+}
+
+/* ===== DETALLE ===== */
+function renderDet(){
+  const q=document.getElementById('q').value.trim().toUpperCase(), fe=document.getElementById('f-det-est').value;
+  const A=ENV.filter(r=>(!fe||r.est===fe)&&(!q||[r.c,r.rm,r.ds,r.cd,r.lo,r.s,r.cb].join(' ').toUpperCase().includes(q)));
+  document.getElementById('det-count').textContent=A.length+' envíos'+(A.length>400?' (se muestran 400; usá el buscador)':'');
+  document.getElementById('tbl-det').innerHTML='<tr><th>Ingreso</th><th>Comprobante</th><th>Remitos</th><th>Destinatario</th><th>Localidad</th><th>CD</th><th>Estado</th><th class="num">Bultos</th><th class="num">Kg</th><th>Entrega</th><th class="num">LT</th><th>SLA</th></tr>'+
+    A.slice(0,400).map((r,i)=>`<tr class="drill" data-i="${ENV.indexOf(r)}"><td>${fmtD(r.ing)}</td><td>${esc(r.c)}</td><td>${esc(r.rm)}</td><td>${esc(title(r.ds))}</td><td>${esc(title(r.lo))}</td><td>${esc(title(r.cd))}</td><td>${esc(title(r.est))}</td><td class="num">${nf0.format(r.b)}</td><td class="num">${nf0.format(r.k)}</td><td>${r.entReal?fmtD(r.entReal)+(r.entFuente==='observacion'?'*':''):'—'}</td><td class="num">${r.ltCal==null?(r.antig!=null?'<span class="cap">'+r.antig+' d abierto</span>':'—'):r.ltCal}</td><td>${r.enSla==null?'<span class="pill gray">—</span>':r.enSla?'<span class="pill">OK</span>':'<span class="pill bad">Fuera</span>'}</td></tr>`).join('');
+  document.querySelectorAll('#tbl-det tr.drill').forEach(tr=>tr.onclick=()=>{
+    const nx=tr.nextElementSibling; if(nx&&nx.classList.contains('drill-row')){nx.remove();return;}
+    const r=ENV[+tr.dataset.i]; const x=document.createElement('tr'); x.className='drill-row';
+    x.innerHTML=`<td colspan="12"><table><tr><th>Fecha</th><th>Movimiento</th><th>Estado</th><th>Observación</th></tr>${(r.tz||[]).map(t=>`<tr><td>${fmtDT(t[0])}</td><td>${esc(title(t[1]))}</td><td>${esc(title(t[2]))}</td><td>${esc(t[3])}</td></tr>`).join('')}</table><div class="cap">Seguimiento ${esc(r.s)} · Cód. barra ${esc(r.cb)} · ${esc(title(r.dir))}, ${esc(title(r.lo))} · Remitente ${esc(r.re)}${r.entFuente==='observacion'?' · *fecha de entrega tomada de la observación del transportista':''}</div></td>`;
+    tr.after(x);});
+}
+
+/* ===== Navegación ===== */
+const RENDER={resumen:renderResumen,leadtime:renderLead,pendientes:renderPend,clientes:renderCli,detalle:renderDet};
+function showTab(t){ if(!RENDER[t]) t='resumen';
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+t));
+  if(D) RENDER[t](); }
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{ history.replaceState(null,'','#'+b.dataset.tab); showTab(b.dataset.tab); });
+window.addEventListener('hashchange',()=>showTab(location.hash.slice(1)));
+document.querySelectorAll('[data-per]').forEach(b=>b.onclick=()=>{ PER=b.dataset.per;
+  document.querySelectorAll('[data-per]').forEach(x=>x.classList.toggle('active',x===b));
+  document.getElementById('sel-semana').style.display=PER==='semana'?'':'none';
+  document.getElementById('sel-mes').style.display=PER==='mes'?'':'none'; renderResumen(); });
+['sel-semana','sel-mes'].forEach(id=>document.getElementById(id).onchange=renderResumen);
+['f-pend-cd','f-pend-est'].forEach(id=>document.getElementById(id).onchange=renderPend);
+document.getElementById('q').oninput=renderDet; document.getElementById('f-det-est').onchange=renderDet;
+
+async function init(){
+  try{
+    const [_, data] = await Promise.all([loadChart(), window.DATA_INLINE ? Promise.resolve(window.DATA_INLINE) : fetch('data.json?v='+Date.now()).then(r=>r.json())]);
+    D=data; CORTE=toD(D.meta.corte); ENV=D.envios.map(enrich);
+  }catch(e){ document.getElementById('loading').textContent='No se pudieron cargar los datos: '+e; return; }
+  document.getElementById('loading').style.display='none';
+  const W=weeksList(); document.getElementById('sel-semana').innerHTML=W.map(w=>{const e=new Date(toD(w)); e.setDate(e.getDate()+6); return `<option value="${w}">${fmtD(w).slice(0,5)} – ${fmtD(dayStr(e)).slice(0,5)}</option>`;}).join('');
+  document.getElementById('sel-mes').innerHTML=monthsList().map(m=>`<option value="${m}">${m.slice(5)}/${m.slice(0,4)}</option>`).join('');
+  const pend=ENV.filter(r=>!r.entregado&&!r.fueraVentana);
+  const cdsP=[...new Set(pend.map(r=>r.cd))].sort(), estP=[...new Set(pend.map(r=>r.est))].sort(), estA=[...new Set(ENV.map(r=>r.est))].sort();
+  document.getElementById('f-pend-cd').innerHTML='<option value="">Todos los CD</option>'+cdsP.map(c=>`<option value="${esc(c)}">${esc(title(c))}</option>`).join('');
+  document.getElementById('f-pend-est').innerHTML='<option value="">Todos los estados</option>'+estP.map(c=>`<option value="${esc(c)}">${esc(title(c))}</option>`).join('');
+  document.getElementById('f-det-est').innerHTML='<option value="">Todos los estados</option>'+estA.map(c=>`<option value="${esc(c)}">${esc(title(c))}</option>`).join('');
+  const ings=ENV.map(r=>r.ing).filter(Boolean).sort();
+  document.getElementById('meta').innerHTML=`Corte: ${fmtDT(D.meta.corte)}<br>Envíos: ${ENV.length} · ingresos ${fmtD(ings[0])} al ${fmtD(ings[ings.length-1])}`;
+  document.getElementById('foot-r').textContent=(SLA_PROVISORIO?'SLA provisorio (pendiente plazo contractual) · ':'')+'Actualización semanal · lunes';
+  showTab(location.hash.slice(1)||'resumen');
+}
+init();
+</script>
+</body>
+</html>
