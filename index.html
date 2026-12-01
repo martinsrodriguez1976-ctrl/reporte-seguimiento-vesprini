@@ -295,10 +295,10 @@ function renderLead(){
   const R=range(); document.getElementById('lt-title').textContent='Lead time por CD destino — '+R.lbl;
   const S=cdStats(R);
   chart('chTramos',{data:{labels:S.map(x=>title(x.cd)),datasets:[
-    {type:'bar',label:'Ingreso → hoja de ruta',data:S.map(x=>+(x.pre||0).toFixed(1)),backgroundColor:'#2c4a37',stack:'s'},
-    {type:'bar',label:'Troncal (HR → descarga CD)',data:S.map(x=>+(x.tron||0).toFixed(1)),backgroundColor:C.accent2,stack:'s'},
-    {type:'bar',label:'CD → entrega (última milla)',data:S.map(x=>+(x.um||0).toFixed(1)),backgroundColor:C.sage,stack:'s'},
-    {type:'line',label:'SLA (días)',data:S.map(x=>x.sla),borderColor:C.red,backgroundColor:C.red,showLine:false,pointStyle:'line',pointRadius:14,pointBorderWidth:3}]},
+    {type:'bar',label:'Ingreso → hoja de ruta',order:2,data:S.map(x=>+(x.pre||0).toFixed(1)),backgroundColor:'#2c4a37',stack:'s'},
+    {type:'bar',label:'Troncal (HR → descarga CD)',order:2,data:S.map(x=>+(x.tron||0).toFixed(1)),backgroundColor:C.accent2,stack:'s'},
+    {type:'bar',label:'CD → entrega (última milla)',order:2,data:S.map(x=>+(x.um||0).toFixed(1)),backgroundColor:C.sage,stack:'s'},
+    {type:'line',label:'SLA (días)',order:0,data:S.map(x=>x.sla),borderColor:C.red,backgroundColor:C.red,showLine:false,pointStyle:'line',pointRadius:14,pointBorderWidth:3}]},
     options:{scales:{x:axis({stacked:true}),y:axis({stacked:true,beginAtZero:true,title:{display:true,text:'días',color:C.muted}})}}});
   const ent=ENV.filter(r=>r.ltCal!=null && inR(r.entReal,R));
   const bins=[...Array(21).keys()]; const lbl=bins.map(b=>b<20?String(b):'20+');
